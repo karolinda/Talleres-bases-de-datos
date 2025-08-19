@@ -1,0 +1,202 @@
+---
+title: "Aplicación de conceptos de R"
+author: "Tu Nombre"
+date: "Fecha"
+output:
+  pdf_document:
+    latex_engine: xelatex
+    toc: true
+    toc_depth: 3
+    number_sections: true
+    pandoc_args:
+    - "--variable"
+    - "toc-title=Tabla de contenido"
+header-includes:
+- \usepackage{tocloft}
+- \renewcommand{\cftdot}{.}
+- \renewcommand{\cftdotsep}{1}
+---
+
+tinytex::install_tinytex() install.packages("tidyverse")
+
+# Contexto
+
+Un concesionario desea perfilar a sus clientes con el fin de mejorar sus estrategias en ventas. Para ello, ha creado una tabla que contiene información sobre aspectos socieconómicos de sus clientes.   
+El Objetivo de esta actividad consiste en practicar el uso de herramientas del lenguaje de programación R para analizar la base de datos denominada *base_concesionario*, y generar un informe que de cuenta de los hallazgos, metodologías y exploración de los datos.
+
+# Actividades
+
+##  Análisis exploratorio de la base de datos
+
+a. Cargar la base de datos denominada *base_concesionario*.  
+
+```{r}
+library(readxl)
+base_concesionario <- read_excel("base_concesionario.xlsx")
+View(base_concesionario)
+```
+
+b. Realizar una exploración de la base de tal manera que se pueda definir cuántos clientes están registrados, qué variables están asociadas a los clientes.  
+
+```{r}
+colnames(base_concesionario)        
+nrow(base_concesionario)            
+str(base_concesionario)             
+summary(base_concesionario)
+```
+
+
+c. Identificar y contar los datos faltantes que se tengan en la base de datos.  
+
+```{r}
+colSums(is.na(base_concesionario)) 
+```
+
+
+d. Utilizar y aplicar estrategias que permitan identificar registros incompletos, valores inconsistentes y otras características que podrían afectar el análisis de los datos de la base.
+
+```{r}
+sapply(base_concesionario, function(x) length(unique(x)))  
+lapply(base_concesionario, unique) 
+
+
+incompletos <- base_concesionario[!complete.cases(base_concesionario), ]
+incompletos
+
+```
+```{r}
+
+base_concesionario$`NUMERO DE HIJOS`[base_concesionario$`NUMERO DE HIJOS` == "NA"] <- NA
+
+base_concesionario$`NUMERO DE HIJOS` <- as.numeric(base_concesionario$`NUMERO DE HIJOS`)
+base_concesionario
+```
+```{r}
+base_concesionario$SEXO <- toupper(base_concesionario$SEXO)  
+base_concesionario$SEXO[base_concesionario$SEXO == "HOMBRE"] <- "F"
+base_concesionario$SEXO[base_concesionario$SEXO == "MUJER"] <- "M"
+base_concesionario
+```
+
+
+##  Análisis de la variable "marca de auto"
+a. Evaluar la variable "Marca de auto" y determinar si hay datos faltantes, en caso de que los haya, se requiere proponer una metodología que permita tratar con este tipo de datos.  
+
+```{r}
+sum(is.na(base_concesionario$`MARCA DE AUTO`))
+unique(base_concesionario$`MARCA DE AUTO`)
+```
+```{r}
+base_concesionario$`MARCA DE AUTO` <- toupper(base_concesionario$`MARCA DE AUTO`)
+
+
+base_concesionario$`MARCA DE AUTO`[base_concesionario$`MARCA DE AUTO` == "BWM"] <- "BMW"
+base_concesionario$`MARCA DE AUTO`[base_concesionario$`MARCA DE AUTO` == "RENault"] <- "RENAULT"
+base_concesionario$`MARCA DE AUTO`[base_concesionario$`MARCA DE AUTO` == "FOR"] <- "FORD"
+base_concesionario$`MARCA DE AUTO`[base_concesionario$`MARCA DE AUTO` == "NA"] <- NA  
+
+
+base_concesionario$`MARCA DE AUTO`[is.na(base_concesionario$`MARCA DE AUTO`)] <- "DESCONOCIDO"
+
+
+unique(base_concesionario$`MARCA DE AUTO`)
+```
+
+
+b. Crear una tabla de frecuencias que permita determinar la preferencia en marcas de autos de los clientes.  
+
+```{r}
+tabla_marcas <- table(base_concesionario$`MARCA DE AUTO`)
+tabla_marcas
+```
+
+
+d. Haciendo uso de la librería *ggplot2* de R, generar un gráfico de barras y de sectores que permita visualizar la distribución de las marcas de autos entre los clientes.  
+
+```{r}
+install.packages("ggplot2")
+```
+
+
+```{r}
+library(ggplot2)
+
+df_marcas <- as.data.frame(tabla_marcas)
+colnames(df_marcas) <- c("Marca", "Frecuencia")
+
+
+ggplot(df_marcas, aes(x = Marca, y = Frecuencia)) +
+  geom_bar(stat = "identity", fill = "green") +  
+  geom_text(aes(label = Frecuencia), vjust = -0.5) + 
+  theme_minimal() +
+  theme(panel.grid = element_blank(),  
+        panel.background = element_rect(fill = "white")) +
+  labs(title = "Distribución de marcas de autos",
+       y = "Frecuencia", x = "")
+
+
+ggplot(df_marcas, aes(x = "", y = Frecuencia, fill = Marca)) +
+  geom_bar(stat = "identity", width = 1) +
+  coord_polar("y") +  
+  geom_text(aes(label = Frecuencia),
+            position = position_stack(vjust = 0.5)) +
+  theme_void() +
+  labs(title = "Distribución porcentual de marcas")
+
+```
+
+e. Proporcionar una conclusión a partir de la información que se haya extraído en el desarrollo de los numerales anteriores.
+
+R/ La distribución muestra que algunas marcas tienen mayor preferencia entre los clientes, destacándose aquellas con frecuencias más altas, mientras que otras presentan una demanda considerablemente menor.
+
+##  Análisis de la variable edad
+
+a. Verificar si la variable edad está correctamente definida como tipo *numérico*.  
+```{r}
+base_concesionario$EDAD <- as.numeric(base_concesionario$EDAD)
+
+
+```
+b. Identificar algún tipo de anomalía en la variable y si es el caso corregirla.  
+
+```{r}
+
+base_concesionario$EDAD <- as.numeric(gsub("[^0-9]", "", base_concesionario$EDAD))
+
+base_concesionario$EDAD[base_concesionario$EDAD < 15 | base_concesionario$EDAD > 100] <- NA
+```
+
+
+c. Haciendo uso de la librería *ggplot2* de R, realizar un histogramas de la variable edad y describir características de distribución de la variable.
+
+```{r}
+library(ggplot2)
+ggplot(base_concesionario, aes(x = EDAD)) +
+  geom_histogram(binwidth = 5, fill = "green", color = "black") +
+  labs(title = "Histograma de Edad", x = "Edad", y = "Frecuencia") +
+  theme_minimal()
+```
+
+
+##  Análisis de la variable sexo  
+a. Revisar la consistencia de la variable "SEXO" y realizar correcciones en caso de encontrar valores inusuales o inconsistentes.  
+
+```{r}
+base_concesionario$SEXO <- toupper(base_concesionario$SEXO)
+base_concesionario$SEXO[base_concesionario$SEXO %in% c("M","MASCULINO","H")] <- "HOMBRE"
+base_concesionario$SEXO[base_concesionario$SEXO %in% c("F","FEMENINO","MUJER")] <- "MUJER"
+```
+
+
+b. Crear una tabla de frecuencias y extraer conclusiones sobre la proporción de hombres y de mujeres en el conjunto de clientes.
+
+```{r}
+table(base_concesionario$SEXO)
+
+prop.table(table(base_concesionario$SEXO))
+
+```
+
+La mayoría de los clientes son hombres (54,2%), aunque la diferencia con las mujeres (45,8%) no es muy grande, mostrando una distribución bastante equilibrada entre ambos sexos.
+# Entrega de la actividad.
+Los resultados de esta actividad se deben enviar al correo **atrillerasm@unbosque.edu.co** en la fecha definida para la entrega de talleres del corte I.
